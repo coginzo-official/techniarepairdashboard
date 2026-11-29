@@ -1,11 +1,66 @@
 import 'package:flutter/material.dart';
 
-import '../db/app_db.dart';
+import '../services/print_service.dart';
 import '../services/update_service.dart';
 import 'common.dart';
 
-/// "App updates" box for Settings: shows the current version, checks the
-/// update link, and installs a newer version with one click (no reinstall).
+/// Downloads and installs [info], showing a progress dialog. The app closes
+/// itself and the installer reopens it.
+Future<void> runUpdate(BuildContext context, UpdateInfo info) async {
+  final progress = ValueNotifier<double?>(0);
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => AlertDialog(
+      title: Text('Updating to ${info.version}'),
+      content: ValueListenableBuilder<double?>(
+        valueListenable: progress,
+        builder: (_, v, __) => Column(mainAxisSize: MainAxisSize.min, children: [
+          LinearProgressIndicator(value: v),
+          const SizedBox(height: 10),
+          const Text('Downloading... the app will restart by itself.'),
+        ]),
+      ),
+    ),
+  );
+  try {
+    final f = await UpdateService.download(info, onProgress: (v) => progress.value = v);
+    await UpdateService.install(f, info);
+  } catch (e) {
+    if (context.mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+      toast(context, e.toString(), error: true);
+    }
+  }
+}
+
+/// Called once after the app starts: if a newer version exists, asks the user
+/// whether to install it now. Silent when up to date or offline.
+Future<void> promptUpdateIfAny() async {
+  try {
+    final info = await UpdateService.check(kUpdateManifestUrl);
+    final ctx = PrintService.navKey.currentContext;
+    if (info == null || ctx == null || !ctx.mounted) return;
+    final ok = await showDialog<bool>(
+      context: ctx,
+      builder: (_) => AlertDialog(
+        title: Text('New version ${info.version} available'),
+        content: Text(info.notes.isEmpty
+            ? 'Install it now? The app restarts by itself and your data is not touched.'
+            : '${info.notes}\n\nInstall it now? The app restarts by itself and your data is not touched.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Later')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Update now')),
+        ],
+      ),
+    );
+    if (ok == true && ctx.mounted) await runUpdate(ctx, info);
+  } catch (_) {
+    // offline or server problem: stay quiet, Settings has a manual check.
+  }
+}
+
+/// "App updates" box for Settings: shows the version and updates with one click.
 class UpdatePanel extends StatefulWidget {
   const UpdatePanel({super.key});
   @override
@@ -13,36 +68,24 @@ class UpdatePanel extends StatefulWidget {
 }
 
 class _UpdatePanelState extends State<UpdatePanel> {
-  final _db = AppDb.instance;
-  late final TextEditingController _url =
-      TextEditingController(text: _db.setting('update_url'));
   bool _busy = false;
   bool _checked = false;
-  double? _progress;
   String? _error;
   UpdateInfo? _info;
 
   @override
   void initState() {
     super.initState();
-    // Look for an update as soon as Settings is opened.
-    if (_url.text.trim().isNotEmpty) _check(silent: true);
+    _check();
   }
 
-  @override
-  void dispose() {
-    _url.dispose();
-    super.dispose();
-  }
-
-  Future<void> _check({bool silent = false}) async {
+  Future<void> _check() async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await _db.saveSettings({'update_url': _url.text.trim()});
-      final info = await UpdateService.check(_url.text);
+      final info = await UpdateService.check(kUpdateManifestUrl);
       if (!mounted) return;
       setState(() {
         _info = info;
@@ -50,34 +93,9 @@ class _UpdatePanelState extends State<UpdatePanel> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = silent ? null : e.toString());
+      setState(() => _error = 'Could not check for updates: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _install() async {
-    final info = _info;
-    if (info == null) return;
-    final ok = await confirm(context, 'Install update ${info.version}?',
-        'The app will close, update itself and open again. Your data is not touched.');
-    if (!ok) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-      _progress = 0;
-    });
-    try {
-      final f = await UpdateService.download(info,
-          onProgress: (v) => mounted ? setState(() => _progress = v) : null);
-      await UpdateService.install(f, info);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _busy = false;
-        _progress = null;
-      });
     }
   }
 
@@ -94,8 +112,7 @@ class _UpdatePanelState extends State<UpdatePanel> {
               style: const TextStyle(fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 12),
-        Field('Update link (the update.json address)', _url),
-        const SizedBox(height: 12),
+        if (_busy && !_checked) const LinearProgressIndicator(),
         if (newer != null)
           Container(
             width: double.infinity,
@@ -118,20 +135,16 @@ class _UpdatePanelState extends State<UpdatePanel> {
               style: TextStyle(color: Colors.green.shade700)),
         if (_error != null)
           Text(_error!, style: TextStyle(color: Colors.red.shade700)),
-        if (_progress != null) ...[
-          const SizedBox(height: 10),
-          LinearProgressIndicator(value: _progress),
-        ],
         const SizedBox(height: 12),
         Row(children: [
           OutlinedButton.icon(
-              onPressed: _busy ? null : () => _check(),
+              onPressed: _busy ? null : _check,
               icon: const Icon(Icons.refresh),
               label: const Text('Check for updates')),
           const SizedBox(width: 10),
           if (newer != null)
             FilledButton.icon(
-                onPressed: _busy ? null : _install,
+                onPressed: _busy ? null : () => runUpdate(context, newer),
                 icon: const Icon(Icons.system_update_alt),
                 label: const Text('Update now')),
         ]),

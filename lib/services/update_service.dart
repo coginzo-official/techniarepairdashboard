@@ -10,6 +10,10 @@ import 'package:path/path.dart' as p;
 /// (it must match the "version" you write in the update manifest).
 const String kAppVersion = '1.0.0';
 
+/// Where the app looks for new versions. Built in, so users never type it.
+const String kUpdateManifestUrl =
+    'https://raw.githubusercontent.com/coginzo-official/techniarepairdashboard/main/update.json';
+
 /// What the update manifest (a small JSON file you host) contains:
 /// {
 ///   "version": "1.0.1",
@@ -26,10 +30,10 @@ class UpdateInfo {
   final List<String> args;
   const UpdateInfo(
       {required this.version,
-      required this.url,
-      this.notes = '',
-      this.sha256 = '',
-      this.args = const ['/SILENT', '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS']});
+        required this.url,
+        this.notes = '',
+        this.sha256 = '',
+        this.args = const ['/SILENT', '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS']});
 }
 
 class UpdateService {

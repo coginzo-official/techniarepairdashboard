@@ -5,12 +5,15 @@ import 'screens/drive_missing_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
 import 'services/print_service.dart';
+import 'widgets/update_panel.dart';
 import 'widgets/common.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppDb.instance.init();
   runApp(const TechniaApp());
+  // Automatic update check a few seconds after start.
+  Future<void>.delayed(const Duration(seconds: 6), promptUpdateIfAny);
 }
 
 class TechniaApp extends StatelessWidget {
@@ -28,11 +31,11 @@ class TechniaApp extends StatelessWidget {
         builder: (_, issue, __) => issue != null
             ? DriveMissingScreen(path: issue)
             : ListenableBuilder(
-                listenable: AppNav.instance,
-                builder: (_, __) => AppNav.instance.loggedIn
-                    ? const Shell()
-                    : const LoginScreen(),
-              ),
+          listenable: AppNav.instance,
+          builder: (_, __) => AppNav.instance.loggedIn
+              ? const Shell()
+              : const LoginScreen(),
+        ),
       ),
     );
   }
