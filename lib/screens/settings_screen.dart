@@ -74,7 +74,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
     final sticker = pick((x) => _hasWord(x.name, ['sticker', 'label', 'zebra', 'tsc', 'godex', 'tspl']));
     final bill = pick((x) => _hasWord(x.name, ['pos', 'thermal', 'receipt', 'xprinter', 'xp-', '80', '58']));
     final first = pick((x) =>
-        !_hasWord(x.name, ['pdf', 'onenote', 'xps', 'fax']) &&
+    !_hasWord(x.name, ['pdf', 'onenote', 'xps', 'fax']) &&
         x.name != sticker?.name &&
         x.name != bill?.name);
     setState(() {
@@ -99,10 +99,10 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
           empty
               ? '$label: ask every time'
               : !ok
-                  ? '$label: NOT connected'
-                  : _isVirtual(name)
-                      ? '$label: PDF file (no paper printer)'
-                      : '$label: connected',
+              ? '$label: NOT connected'
+              : _isVirtual(name)
+              ? '$label: PDF file (no paper printer)'
+              : '$label: connected',
           style: TextStyle(fontSize: 12.5, color: color)),
     ]);
   }
@@ -319,14 +319,14 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
     final d = JobDetail(j, cust, [pay]);
     final doc = paper == 'sticker'
         ? ReceiptDoc.sticker(JobDetail(
-            j,
-            Customer(code: 'C-TEST', name: 'Sample Customer', phone: '+00 000 000 000'),
-            const []))
+        j,
+        Customer(code: 'C-TEST', name: 'Sample Customer', phone: '+00 000 000 000'),
+        const []))
         : paper == 'A4'
         ? ReceiptDoc(title: 'Sample maintenance receipt', fileName: 'sample_maintenance', paper: _maintPaper,
-            build: () => ReceiptPdf.maintenance(d))
+        build: () => ReceiptPdf.maintenance(d))
         : ReceiptDoc(title: 'Sample cashier receipt', fileName: 'sample_cashier', paper: _cashPaper,
-            build: () => ReceiptPdf.cashier(d, pay));
+        build: () => ReceiptPdf.cashier(d, pay));
     // preview uses the unsaved choices, so persist the layout-related ones first
     await db.saveSettings({
       for (final k in _textKeys) k: _c[k]!.text,
@@ -379,50 +379,50 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
   Widget _scroll(Widget w) => SingleChildScrollView(child: Align(alignment: Alignment.topLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 820), child: w)));
 
   Widget _shopTab() => Panel(
-        child: Column(children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Column(children: [
-              Container(
-                width: 120,
-                height: 120,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(10), color: Colors.white),
-                child: _logo.isNotEmpty && File(_logo).existsSync()
-                    ? Image.file(File(_logo))
-                    : Image.asset('assets/images/logo.png'),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton(onPressed: _pickLogo, child: const Text('Change Logo')),
-              if (_logo.isNotEmpty)
-                TextButton(onPressed: () => setState(() => _logo = ''), child: const Text('Reset')),
-            ]),
-            const SizedBox(width: 20),
-            Expanded(
-              child: Column(children: [
-                Field('Shop name', _c['shop_name']!),
-                const SizedBox(height: 12),
-                Field('Shop name (Arabic, optional)', _c['shop_name_ar']!),
-                const SizedBox(height: 12),
-                Field('Address', _c['shop_address']!),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(child: Field('Phone', _c['shop_phone']!)),
-                  const SizedBox(width: 12),
-                  Expanded(child: Field('Email', _c['shop_email']!, email: true)),
-                ]),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(child: Field('Currency symbol', _c['currency']!)),
-                  const SizedBox(width: 12),
-                  Expanded(child: Field('Default tax %', _c['default_tax_rate']!, number: true)),
-                ]),
-                const SizedBox(height: 12),
-                Field('UPI ID (for the payment QR on bills, e.g. shop@upi)', _c['upi_id']!),
-              ]),
-            ),
-          ]),
+    child: Column(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Column(children: [
+          Container(
+            width: 120,
+            height: 120,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(10), color: Colors.white),
+            child: _logo.isNotEmpty && File(_logo).existsSync()
+                ? Image.file(File(_logo))
+                : Image.asset('assets/images/logo.png'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(onPressed: _pickLogo, child: const Text('Change Logo')),
+          if (_logo.isNotEmpty)
+            TextButton(onPressed: () => setState(() => _logo = ''), child: const Text('Reset')),
         ]),
-      );
+        const SizedBox(width: 20),
+        Expanded(
+          child: Column(children: [
+            Field('Shop name', _c['shop_name']!),
+            const SizedBox(height: 12),
+            Field('Shop name (Arabic, optional)', _c['shop_name_ar']!),
+            const SizedBox(height: 12),
+            Field('Address', _c['shop_address']!),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: Field('Phone', _c['shop_phone']!)),
+              const SizedBox(width: 12),
+              Expanded(child: Field('Email', _c['shop_email']!, email: true)),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: Field('Currency symbol', _c['currency']!)),
+              const SizedBox(width: 12),
+              Expanded(child: Field('Default tax %', _c['default_tax_rate']!, number: true)),
+            ]),
+            const SizedBox(height: 12),
+            Field('UPI ID (for the payment QR on bills, e.g. shop@upi)', _c['upi_id']!),
+          ]),
+        ),
+      ]),
+    ]),
+  );
 
   Widget _dd(String label, String value, List<String> items, void Function(String) on,
       {Map<String, String>? names}) =>
@@ -631,200 +631,200 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
       title: Text(label),
       subtitle: (k == 'show_upi_qr' && _c['upi_id']!.text.trim().isEmpty)
           ? Text('Enter your UPI ID in the Shop Details tab, or no QR will be printed',
-              style: TextStyle(color: Colors.red.shade700, fontSize: 12))
+          style: TextStyle(color: Colors.red.shade700, fontSize: 12))
           : null,
       value: _flags[k]!,
       onChanged: (v) => setState(() => _flags[k] = v));
 
   Widget _templateTab() => Panel(
-        title: 'Editable receipt text',
-        child: Column(children: [
-          Field('First bill bottom note (Arabic)', _c['form_note_ar']!, maxLines: 2),
-          const SizedBox(height: 12),
-          Field('First bill bottom note (English, optional)', _c['form_note_en']!, maxLines: 2),
-          const SizedBox(height: 12),
-          Field('Terms & conditions (English)', _c['terms_en']!, maxLines: 5),
-          const SizedBox(height: 12),
-          Field('الشروط والأحكام (Arabic)', _c['terms_ar']!, maxLines: 5),
-          const SizedBox(height: 12),
-          Field('Thank-you message', _c['thanks_msg']!),
-          const SizedBox(height: 14),
-          Row(children: [
-            OutlinedButton.icon(onPressed: () => _testPrint('A4'), icon: const Icon(Icons.visibility), label: const Text('Preview A4')),
-            const SizedBox(width: 10),
-            OutlinedButton.icon(onPressed: () => _testPrint('cashier'), icon: const Icon(Icons.visibility), label: const Text('Preview cashier')),
-          ]),
-        ]),
-      );
+    title: 'Editable receipt text',
+    child: Column(children: [
+      Field('First bill bottom note (Arabic)', _c['form_note_ar']!, maxLines: 2),
+      const SizedBox(height: 12),
+      Field('First bill bottom note (English, optional)', _c['form_note_en']!, maxLines: 2),
+      const SizedBox(height: 12),
+      Field('Terms & conditions (English)', _c['terms_en']!, maxLines: 5),
+      const SizedBox(height: 12),
+      Field('الشروط والأحكام (Arabic)', _c['terms_ar']!, maxLines: 5),
+      const SizedBox(height: 12),
+      Field('Thank-you message', _c['thanks_msg']!),
+      const SizedBox(height: 14),
+      Row(children: [
+        OutlinedButton.icon(onPressed: () => _testPrint('A4'), icon: const Icon(Icons.visibility), label: const Text('Preview A4')),
+        const SizedBox(width: 10),
+        OutlinedButton.icon(onPressed: () => _testPrint('cashier'), icon: const Icon(Icons.visibility), label: const Text('Preview cashier')),
+      ]),
+    ]),
+  );
 
   Widget _whatsappPanel() => Panel(
-        title: 'WhatsApp messages (ready for delivery / delivered)',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(
-              'The message goes to the phone number saved on the customer. Numbers without a country code get the one below.',
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 12.5)),
-          const SizedBox(height: 10),
-          _sw('wa_enabled', 'Enable WhatsApp messages'),
-          _sw('wa_auto_ready', 'Message the customer when the device is READY for delivery'),
-          _sw('wa_auto_delivered', 'Message the customer when the device is DELIVERED'),
-          _sw('wa_api', 'Send automatically in the background (WhatsApp Business Cloud API). Off = WhatsApp opens with the message typed, you press Enter'),
-          _sw('wa_use_web', 'Open WhatsApp Web (browser) instead of the WhatsApp desktop app'),
-          _sw('wa_auto_enter', 'Browser mode: type the message AND press Enter automatically (sends without asking). WhatsApp Web must be logged in'),
-          _sw('wa_return_to_app', 'After the message is sent, come back to this app automatically'),
-          const SizedBox(height: 8),
-          Row(children: [
-            SizedBox(width: 180, child: Field('Country code (no +)', _c['wa_country_code']!, number: true)),
-            const SizedBox(width: 12),
-            SizedBox(width: 220, child: Field('Wait before Enter (seconds)', _c['wa_enter_delay']!, number: true)),
-          ]),
-          const SizedBox(height: 12),
-          Row(children: [
-            Expanded(child: Field('WhatsApp program path (optional - empty = Windows default)', _c['wa_app_path']!)),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.folder_open, size: 18),
-              label: const Text('Browse'),
-              onPressed: () async {
-                final r = await FilePicker.platform.pickFiles(
-                    dialogTitle: 'Choose WhatsApp.exe (or your browser)',
-                    type: FileType.custom,
-                    allowedExtensions: ['exe']);
-                final path = r?.files.single.path;
-                if (path != null) setState(() => _c['wa_app_path']!.text = path);
-              },
-            ),
-          ]),
-          const SizedBox(height: 12),
-          Field('Message: ready for delivery', _c['wa_msg_ready']!, maxLines: 4),
-          const SizedBox(height: 12),
-          Field('Message: delivered', _c['wa_msg_delivered']!, maxLines: 4),
-          const SizedBox(height: 6),
-          Text('Placeholders: {name} {device} {job} {receipt} {shop} {phone} {balance} {total} {expected}',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-          const SizedBox(height: 14),
-          Text('Automatic mode only (WhatsApp Business Cloud API - developers.facebook.com):',
-              style: const TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Field('Access token', _c['wa_token']!, obscure: true),
-          const SizedBox(height: 12),
-          Row(children: [
-            Expanded(child: Field('Phone number ID', _c['wa_phone_id']!)),
-            const SizedBox(width: 12),
-            SizedBox(width: 140, child: Field('Template language', _c['wa_tpl_lang']!)),
-          ]),
-          const SizedBox(height: 12),
-          Row(children: [
-            Expanded(child: Field('Template name: ready (optional)', _c['wa_tpl_ready']!)),
-            const SizedBox(width: 12),
-            Expanded(child: Field('Template name: delivered (optional)', _c['wa_tpl_delivered']!)),
-          ]),
-          const SizedBox(height: 6),
-          Text('Leave template names empty to send the messages above as plain text (only works if the customer wrote to you in the last 24 hours). To message customers first, create approved templates with variables {{1}} name, {{2}} device, {{3}} job, {{4}} shop.',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.chat),
-            label: const Text('Send test WhatsApp'),
-            onPressed: () async {
-              await db.saveSettings({
-                for (final k in _textKeys) k: _c[k]!.text,
-                for (final k in _flagKeys) k: _flags[k]! ? '1' : '0',
-              });
-              final waNum = TextEditingController();
-              final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                        title: const Text('Send test WhatsApp'),
-                        content: SizedBox(width: 340, child: Field('Phone number', waNum, number: true)),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
-                        ],
-                      ));
-              if (ok != true) return;
-              final phone = WhatsAppService.normalizePhone(waNum.text);
-              if (phone == null) {
-                if (mounted) toast(context, 'Enter a valid phone number.', error: true);
-                return;
-              }
-              final r = await WhatsAppService.sendRaw(
-                  phone, 'Test message from ${db.setting('shop_name')}. WhatsApp notifications are working.');
-              if (mounted) toast(context, r.message, error: !r.ok);
-            },
-          ),
-        ]),
-      );
+    title: 'WhatsApp messages (ready for delivery / delivered)',
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(
+          'The message goes to the phone number saved on the customer. Numbers without a country code get the one below.',
+          style: TextStyle(color: Colors.grey.shade700, fontSize: 12.5)),
+      const SizedBox(height: 10),
+      _sw('wa_enabled', 'Enable WhatsApp messages'),
+      _sw('wa_auto_ready', 'Message the customer when the device is READY for delivery'),
+      _sw('wa_auto_delivered', 'Message the customer when the device is DELIVERED'),
+      _sw('wa_api', 'Send automatically in the background (WhatsApp Business Cloud API). Off = WhatsApp opens with the message typed, you press Enter'),
+      _sw('wa_use_web', 'Open WhatsApp Web (browser) instead of the WhatsApp desktop app'),
+      _sw('wa_auto_enter', 'Browser mode: type the message AND press Enter automatically (sends without asking). WhatsApp Web must be logged in'),
+      _sw('wa_return_to_app', 'After the message is sent, come back to this app automatically'),
+      const SizedBox(height: 8),
+      Row(children: [
+        SizedBox(width: 180, child: Field('Country code (no +)', _c['wa_country_code']!, number: true)),
+        const SizedBox(width: 12),
+        SizedBox(width: 220, child: Field('Wait before Enter (seconds)', _c['wa_enter_delay']!, number: true)),
+      ]),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: Field('WhatsApp program path (optional - empty = Windows default)', _c['wa_app_path']!)),
+        const SizedBox(width: 8),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.folder_open, size: 18),
+          label: const Text('Browse'),
+          onPressed: () async {
+            final r = await FilePicker.platform.pickFiles(
+                dialogTitle: 'Choose WhatsApp.exe (or your browser)',
+                type: FileType.custom,
+                allowedExtensions: ['exe']);
+            final path = r?.files.single.path;
+            if (path != null) setState(() => _c['wa_app_path']!.text = path);
+          },
+        ),
+      ]),
+      const SizedBox(height: 12),
+      Field('Message: ready for delivery', _c['wa_msg_ready']!, maxLines: 4),
+      const SizedBox(height: 12),
+      Field('Message: delivered', _c['wa_msg_delivered']!, maxLines: 4),
+      const SizedBox(height: 6),
+      Text('Placeholders: {name} {device} {job} {receipt} {shop} {phone} {balance} {total} {expected}',
+          style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+      const SizedBox(height: 14),
+      Text('Automatic mode only (WhatsApp Business Cloud API - developers.facebook.com):',
+          style: const TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 8),
+      Field('Access token', _c['wa_token']!, obscure: true),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: Field('Phone number ID', _c['wa_phone_id']!)),
+        const SizedBox(width: 12),
+        SizedBox(width: 140, child: Field('Template language', _c['wa_tpl_lang']!)),
+      ]),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: Field('Template name: ready (optional)', _c['wa_tpl_ready']!)),
+        const SizedBox(width: 12),
+        Expanded(child: Field('Template name: delivered (optional)', _c['wa_tpl_delivered']!)),
+      ]),
+      const SizedBox(height: 6),
+      Text('Leave template names empty to send the messages above as plain text (only works if the customer wrote to you in the last 24 hours). To message customers first, create approved templates with variables {{1}} name, {{2}} device, {{3}} job, {{4}} shop.',
+          style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.chat),
+        label: const Text('Send test WhatsApp'),
+        onPressed: () async {
+          await db.saveSettings({
+            for (final k in _textKeys) k: _c[k]!.text,
+            for (final k in _flagKeys) k: _flags[k]! ? '1' : '0',
+          });
+          final waNum = TextEditingController();
+          final ok = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Send test WhatsApp'),
+                content: SizedBox(width: 340, child: Field('Phone number', waNum, number: true)),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                  FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
+                ],
+              ));
+          if (ok != true) return;
+          final phone = WhatsAppService.normalizePhone(waNum.text);
+          if (phone == null) {
+            if (mounted) toast(context, 'Enter a valid phone number.', error: true);
+            return;
+          }
+          final r = await WhatsAppService.sendRaw(
+              phone, 'Test message from ${db.setting('shop_name')}. WhatsApp notifications are working.');
+          if (mounted) toast(context, r.message, error: !r.ok);
+        },
+      ),
+    ]),
+  );
 
   Widget _waTab() => Panel(
-        title: 'Email notifications via Brevo (needs internet)',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(
-              'Emails are sent only to customers who gave email consent and have an email address. Create a free Brevo account, add and verify your sender address (Senders & IP), then create an API key (SMTP & API > API Keys) and paste it below.',
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 12.5)),
-          const SizedBox(height: 10),
-          _sw('email_enabled', 'Enable email notifications'),
-          _sw('email_attach_pdf', 'Attach the maintenance receipt (PDF) to the "received" email'),
-          _sw('email_auto_final', 'Automatically email the customer when a job is delivered or returned'),
-          Field('Brevo API key', _c['brevo_api_key']!, obscure: true),
-          const SizedBox(height: 12),
-          Row(children: [
-            Expanded(child: Field('Sender email (verified in Brevo)', _c['email_sender']!, email: true)),
-            const SizedBox(width: 12),
-            Expanded(child: Field('Sender name (default: shop name)', _c['email_sender_name']!)),
-          ]),
-          const SizedBox(height: 12),
-          Field('Subject: job received', _c['email_subject_received']!),
-          const SizedBox(height: 12),
-          Field('Message: job received', _c['email_body_received']!, maxLines: 6),
-          const SizedBox(height: 12),
-          Field('Subject: ready for pickup', _c['email_subject_ready']!),
-          const SizedBox(height: 12),
-          Field('Message: ready for pickup', _c['email_body_ready']!, maxLines: 6),
-          const SizedBox(height: 12),
-          Field('Subject: delivered', _c['email_subject_delivered']!),
-          const SizedBox(height: 12),
-          Field('Message: delivered', _c['email_body_delivered']!, maxLines: 6),
-          const SizedBox(height: 12),
-          Field('Subject: returned (could not be repaired)', _c['email_subject_returned']!),
-          const SizedBox(height: 12),
-          Field('Message: returned (could not be repaired)', _c['email_body_returned']!, maxLines: 7),
-          const SizedBox(height: 6),
-          Text('Placeholders: {name} {device} {job} {receipt} {shop} {phone} {balance} {total} {expected}. Ready emails also support {bill} (bill details / attached-bill note; added automatically if you leave it out). Returned emails also support {reason} {fee} {refund}.',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.send),
-            label: const Text('Send test email'),
-            onPressed: () async {
-              await db.saveSettings({
-                for (final k in _textKeys) k: _c[k]!.text,
-                for (final k in _flagKeys) k: _flags[k]! ? '1' : '0',
-              });
-              final addr = TextEditingController();
-              final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                        title: const Text('Send test email'),
-                        content: SizedBox(width: 340, child: Field('Send to (name@gmail.com)', addr, email: true)),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
-                        ],
-                      ));
-              if (ok != true) return;
-              if (!isValidGmail(addr.text)) {
-                if (mounted) toast(context, 'Email must be like name@gmail.com (no commas or symbols).', error: true);
-                return;
-              }
-              final r = await EmailService.send(
-                  customer: Customer(code: '', name: 'Test', phone: '', email: cleanEmail(addr.text), emailConsent: true),
-                  subject: 'Test email from ${db.setting('shop_name')}',
-                  text: 'This is a test email from ${db.setting('shop_name')}. Email notifications are working.');
-              if (mounted) toast(context, r.message, error: !r.ok);
-            },
-          ),
-        ]),
-      );
+    title: 'Email notifications via Brevo (needs internet)',
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(
+          'Emails are sent only to customers who gave email consent and have an email address. Create a free Brevo account, add and verify your sender address (Senders & IP), then create an API key (SMTP & API > API Keys) and paste it below.',
+          style: TextStyle(color: Colors.grey.shade700, fontSize: 12.5)),
+      const SizedBox(height: 10),
+      _sw('email_enabled', 'Enable email notifications'),
+      _sw('email_attach_pdf', 'Attach the maintenance receipt (PDF) to the "received" email'),
+      _sw('email_auto_final', 'Automatically email the customer when a job is delivered or returned'),
+      Field('Brevo API key', _c['brevo_api_key']!, obscure: true),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: Field('Sender email (verified in Brevo)', _c['email_sender']!, email: true)),
+        const SizedBox(width: 12),
+        Expanded(child: Field('Sender name (default: shop name)', _c['email_sender_name']!)),
+      ]),
+      const SizedBox(height: 12),
+      Field('Subject: job received', _c['email_subject_received']!),
+      const SizedBox(height: 12),
+      Field('Message: job received', _c['email_body_received']!, maxLines: 6),
+      const SizedBox(height: 12),
+      Field('Subject: ready for pickup', _c['email_subject_ready']!),
+      const SizedBox(height: 12),
+      Field('Message: ready for pickup', _c['email_body_ready']!, maxLines: 6),
+      const SizedBox(height: 12),
+      Field('Subject: delivered', _c['email_subject_delivered']!),
+      const SizedBox(height: 12),
+      Field('Message: delivered', _c['email_body_delivered']!, maxLines: 6),
+      const SizedBox(height: 12),
+      Field('Subject: returned (could not be repaired)', _c['email_subject_returned']!),
+      const SizedBox(height: 12),
+      Field('Message: returned (could not be repaired)', _c['email_body_returned']!, maxLines: 7),
+      const SizedBox(height: 6),
+      Text('Placeholders: {name} {device} {job} {receipt} {shop} {phone} {balance} {total} {expected}. Ready emails also support {bill} (bill details / attached-bill note; added automatically if you leave it out). Returned emails also support {reason} {fee} {refund}.',
+          style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.send),
+        label: const Text('Send test email'),
+        onPressed: () async {
+          await db.saveSettings({
+            for (final k in _textKeys) k: _c[k]!.text,
+            for (final k in _flagKeys) k: _flags[k]! ? '1' : '0',
+          });
+          final addr = TextEditingController();
+          final ok = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Send test email'),
+                content: SizedBox(width: 340, child: Field('Send to (name@gmail.com)', addr, email: true)),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                  FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
+                ],
+              ));
+          if (ok != true) return;
+          if (!isValidGmail(addr.text)) {
+            if (mounted) toast(context, 'Email must be like name@gmail.com (no commas or symbols).', error: true);
+            return;
+          }
+          final r = await EmailService.send(
+              customer: Customer(code: '', name: 'Test', phone: '', email: cleanEmail(addr.text), emailConsent: true),
+              subject: 'Test email from ${db.setting('shop_name')}',
+              text: 'This is a test email from ${db.setting('shop_name')}. Email notifications are working.');
+          if (mounted) toast(context, r.message, error: !r.ok);
+        },
+      ),
+    ]),
+  );
 
   Future<void> _chooseDataFolder() async {
     final dir = await FilePicker.platform
@@ -837,9 +837,9 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
         has ? 'Use data found in this folder?' : 'Move data to this folder?',
         has
             ? 'This folder already contains TECHNIA data. The app will use THAT data from now on. '
-                'Your current data stays where it is (not deleted).'
+            'Your current data stays where it is (not deleted).'
             : 'Your current data will be copied to:\n$dir\n\nThe app will use it from there from now on. '
-                'Keep the drive connected while the app is open.');
+            'Keep the drive connected while the app is open.');
     if (!ok || !mounted) return;
     final err = await db.moveDataTo(dir, useExisting: has);
     if (!mounted) return;
@@ -866,90 +866,90 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
   }
 
   Widget _backupTab() => Column(children: [
-        Panel(
-          title: 'Data storage location (optional)',
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(db.usingCustomLocation ? 'Currently using an external folder:' : 'Currently using the default location on this PC:',
-                style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            SelectableText(db.dataFolder, style: TextStyle(color: Colors.grey.shade700, fontSize: 12)),
-            const SizedBox(height: 8),
-            Text(
-                'Keep your database on a USB drive or external disk, so you can carry it between PCs. '
+    Panel(
+      title: 'Data storage location (optional)',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(db.usingCustomLocation ? 'Currently using an external folder:' : 'Currently using the default location on this PC:',
+            style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        SelectableText(db.dataFolder, style: TextStyle(color: Colors.grey.shade700, fontSize: 12)),
+        const SizedBox(height: 8),
+        Text(
+            'Keep your database on a USB drive or external disk, so you can carry it between PCs. '
                 'Keep the drive connected while the app is open, and close the app before removing it.',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-            const SizedBox(height: 12),
-            Wrap(spacing: 10, runSpacing: 10, children: [
-              FilledButton.icon(
-                icon: const Icon(Icons.usb),
-                label: const Text('Choose USB / external folder'),
-                onPressed: _chooseDataFolder,
-              ),
-              if (db.usingCustomLocation)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.computer),
-                  label: const Text('Use default location'),
-                  onPressed: _useDefaultFolder,
-                ),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 16),
-        Panel(
-          title: 'Backup & restore',
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Database: ${db.dbPath}', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-            const SizedBox(height: 12),
-            Wrap(spacing: 10, children: [
-              FilledButton.icon(
-                icon: const Icon(Icons.backup),
-                label: const Text('Backup now'),
-                onPressed: () async {
-                  final dir = await FilePicker.platform.getDirectoryPath(dialogTitle: 'Choose backup folder');
-                  if (dir == null) return;
-                  final f = await db.backupTo(dir);
-                  if (mounted) toast(context, 'Backup saved: $f');
-                },
-              ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.restore),
-                label: const Text('Restore from backup'),
-                onPressed: () async {
-                  final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['db']);
-                  final path = r?.files.single.path;
-                  if (path == null) return;
-                  if (!await confirm(context, 'Restore backup',
-                      'This replaces ALL current data with the backup. Continue?')) return;
-                  await db.restoreFrom(path);
-                  if (mounted) {
-                    toast(context, 'Backup restored.');
-                    AppNav.instance.go(kScrDashboard);
-                  }
-                },
-              ),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 16),
-        Panel(title: 'Change password', child: const _PasswordForm()),
-        const SizedBox(height: 16),
-        Panel(
-          title: 'Reset database',
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-                'Deletes all customers, repair jobs, payments and receipts and starts numbering again from 1. '
-                'Your login stays. A backup is saved automatically first, and your password is required.',
-                style: TextStyle(color: Colors.grey.shade700, fontSize: 12.5)),
-            const SizedBox(height: 12),
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+        const SizedBox(height: 12),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          FilledButton.icon(
+            icon: const Icon(Icons.usb),
+            label: const Text('Choose USB / external folder'),
+            onPressed: _chooseDataFolder,
+          ),
+          if (db.usingCustomLocation)
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
-              icon: const Icon(Icons.delete_forever),
-              label: const Text('Reset database...'),
-              onPressed: _resetDatabase,
+              icon: const Icon(Icons.computer),
+              label: const Text('Use default location'),
+              onPressed: _useDefaultFolder,
             ),
-          ]),
+        ]),
+      ]),
+    ),
+    const SizedBox(height: 16),
+    Panel(
+      title: 'Backup & restore',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Database: ${db.dbPath}', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+        const SizedBox(height: 12),
+        Wrap(spacing: 10, children: [
+          FilledButton.icon(
+            icon: const Icon(Icons.backup),
+            label: const Text('Backup now'),
+            onPressed: () async {
+              final dir = await FilePicker.platform.getDirectoryPath(dialogTitle: 'Choose backup folder');
+              if (dir == null) return;
+              final f = await db.backupTo(dir);
+              if (mounted) toast(context, 'Backup saved: $f');
+            },
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.restore),
+            label: const Text('Restore from backup'),
+            onPressed: () async {
+              final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['db']);
+              final path = r?.files.single.path;
+              if (path == null) return;
+              if (!await confirm(context, 'Restore backup',
+                  'This replaces ALL current data with the backup. Continue?')) return;
+              await db.restoreFrom(path);
+              if (mounted) {
+                toast(context, 'Backup restored.');
+                AppNav.instance.go(kScrDashboard);
+              }
+            },
+          ),
+        ]),
+      ]),
+    ),
+    const SizedBox(height: 16),
+    Panel(title: 'Login details (username & password)', child: const _PasswordForm()),
+    const SizedBox(height: 16),
+    Panel(
+      title: 'Reset database',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+            'Deletes all customers, repair jobs, payments and receipts and starts numbering again from 1. '
+                'Your login stays. A backup is saved automatically first, and your password is required.',
+            style: TextStyle(color: Colors.grey.shade700, fontSize: 12.5)),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
+          icon: const Icon(Icons.delete_forever),
+          label: const Text('Reset database...'),
+          onPressed: _resetDatabase,
         ),
-      ]);
+      ]),
+    ),
+  ]);
 
   Future<void> _resetDatabase() async {
     final pw = TextEditingController();
@@ -966,7 +966,7 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
                   'This permanently deletes ALL customers, jobs, payments and receipts. '
-                  'A backup copy is saved first in the "Backups" folder next to the database.',
+                      'A backup copy is saved first in the "Backups" folder next to the database.',
                   style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               Field('Enter your password', pw, obscure: true, onChanged: (_) => setD(() => err = null)),
@@ -999,19 +999,19 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
               onPressed: (!sure || busy || pw.text.isEmpty)
                   ? null
                   : () async {
-                      setD(() => busy = true);
-                      final r = await db.resetDatabase(AppNav.instance.user, pw.text,
-                          alsoSettings: alsoSettings);
-                      if (!ctx.mounted) return;
-                      if (r == null) {
-                        Navigator.pop(ctx, true);
-                      } else {
-                        setD(() {
-                          busy = false;
-                          err = r;
-                        });
-                      }
-                    },
+                setD(() => busy = true);
+                final r = await db.resetDatabase(AppNav.instance.user, pw.text,
+                    alsoSettings: alsoSettings);
+                if (!ctx.mounted) return;
+                if (r == null) {
+                  Navigator.pop(ctx, true);
+                } else {
+                  setD(() {
+                    busy = false;
+                    err = r;
+                  });
+                }
+              },
               child: Text(busy ? 'Resetting...' : 'Reset database'),
             ),
           ],
@@ -1048,23 +1048,23 @@ class _NumberingEditorState extends State<_NumberingEditor> {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Field('Receipt prefix', widget.prefix)),
-        const SizedBox(width: 12),
-        Expanded(child: Field('Next receipt number', _next, number: true)),
-        const SizedBox(width: 12),
-        OutlinedButton(
-          onPressed: () async {
-            final n = int.tryParse(_next.text.trim());
-            if (n == null || n < 1) {
-              toast(context, 'Enter a valid number.', error: true);
-              return;
-            }
-            await widget.db.setNextReceiptNumber(n);
-            if (mounted) toast(context, 'Next receipt will be ${widget.prefix.text}${n.toString().padLeft(4, '0')}. Remember to Save Changes for the prefix.');
-          },
-          child: const Text('Set'),
-        ),
-      ]);
+    Expanded(child: Field('Receipt prefix', widget.prefix)),
+    const SizedBox(width: 12),
+    Expanded(child: Field('Next receipt number', _next, number: true)),
+    const SizedBox(width: 12),
+    OutlinedButton(
+      onPressed: () async {
+        final n = int.tryParse(_next.text.trim());
+        if (n == null || n < 1) {
+          toast(context, 'Enter a valid number.', error: true);
+          return;
+        }
+        await widget.db.setNextReceiptNumber(n);
+        if (mounted) toast(context, 'Next receipt will be ${widget.prefix.text}${n.toString().padLeft(4, '0')}. Remember to Save Changes for the prefix.');
+      },
+      child: const Text('Set'),
+    ),
+  ]);
 }
 
 class _PasswordForm extends StatefulWidget {
@@ -1074,42 +1074,72 @@ class _PasswordForm extends StatefulWidget {
 }
 
 class _PasswordFormState extends State<_PasswordForm> {
+  late final _user = TextEditingController(text: AppNav.instance.user);
   final _old = TextEditingController();
   final _new = TextEditingController();
   final _new2 = TextEditingController();
   @override
   Widget build(BuildContext context) => Column(children: [
-        Field('Current password', _old, obscure: true),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: Field('New password', _new, obscure: true)),
-          const SizedBox(width: 12),
-          Expanded(child: Field('Repeat new password', _new2, obscure: true)),
-        ]),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton(
-            onPressed: () async {
-              if (_new.text.length < 4) {
-                toast(context, 'New password must be at least 4 characters.', error: true);
-                return;
-              }
-              if (_new.text != _new2.text) {
-                toast(context, 'Passwords do not match.', error: true);
-                return;
-              }
-              final ok = await AppDb.instance.changePassword(AppNav.instance.user, _old.text, _new.text);
-              if (!context.mounted) return;
-              toast(context, ok ? 'Password changed.' : 'Current password is wrong.', error: !ok);
-              if (ok) {
-                _old.clear();
-                _new.clear();
-                _new2.clear();
-              }
-            },
-            child: const Text('Change password'),
-          ),
-        ),
-      ]);
+    Field('Username', _user),
+    const SizedBox(height: 10),
+    Field('Current password (needed to save any change)', _old, obscure: true),
+    const SizedBox(height: 10),
+    Row(children: [
+      Expanded(child: Field('New password (leave empty to keep)', _new, obscure: true)),
+      const SizedBox(width: 12),
+      Expanded(child: Field('Repeat new password', _new2, obscure: true)),
+    ]),
+    const SizedBox(height: 12),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: FilledButton(
+        onPressed: () async {
+          final db = AppDb.instance;
+          final nav = AppNav.instance;
+          final wantPw = _new.text.isNotEmpty || _new2.text.isNotEmpty;
+          if (wantPw) {
+            if (_new.text.length < 4) {
+              toast(context, 'New password must be at least 4 characters.', error: true);
+              return;
+            }
+            if (_new.text != _new2.text) {
+              toast(context, 'Passwords do not match.', error: true);
+              return;
+            }
+          }
+          final nameChanged = _user.text.trim() != nav.user;
+          if (!wantPw && !nameChanged) {
+            toast(context, 'Nothing to change.');
+            return;
+          }
+          // 1) username
+          final err = await db.changeUsername(nav.user, _old.text, _user.text);
+          if (!context.mounted) return;
+          if (err != null) {
+            toast(context, err, error: true);
+            return;
+          }
+          if (nameChanged) {
+            nav.rename(_user.text.trim());
+          }
+          // 2) password
+          if (wantPw) {
+            final ok = await db.changePassword(nav.user, _old.text, _new.text);
+            if (!context.mounted) return;
+            if (!ok) {
+              toast(context, 'Current password is wrong.', error: true);
+              return;
+            }
+          }
+          toast(context, wantPw && nameChanged
+              ? 'Username and password changed.'
+              : wantPw ? 'Password changed.' : 'Username changed.');
+          _old.clear();
+          _new.clear();
+          _new2.clear();
+        },
+        child: const Text('Save login details'),
+      ),
+    ),
+  ]);
 }

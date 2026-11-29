@@ -83,13 +83,13 @@ const Map<String, String> kDefaultSettings = {
   'sticker_font_info': '11',
   'sticker_problem_len': '24', // max characters of the problem text
   'terms_en':
-      '1. The shop is not responsible for the device after 45 days from the received date.\n'
-          '2. Repair time may vary depending on parts availability.\n'
-          '3. Customer will be notified for any additional cost.',
+  '1. The shop is not responsible for the device after 45 days from the received date.\n'
+      '2. Repair time may vary depending on parts availability.\n'
+      '3. Customer will be notified for any additional cost.',
   'terms_ar':
-      '1. المحل غير مسؤول عن الجهاز بعد ٤٥ يوماً من تاريخ الاستلام.\n'
-          '2. قد يختلف وقت الإصلاح حسب توفر القطع.\n'
-          '3. سيتم إبلاغ العميل بأي تكلفة إضافية.',
+  '1. المحل غير مسؤول عن الجهاز بعد ٤٥ يوماً من تاريخ الاستلام.\n'
+      '2. قد يختلف وقت الإصلاح حسب توفر القطع.\n'
+      '3. سيتم إبلاغ العميل بأي تكلفة إضافية.',
   'thanks_msg': 'Thank you for choosing us!',
   'show_imei': '1',
   'show_accessories': '1',
@@ -113,9 +113,9 @@ const Map<String, String> kDefaultSettings = {
   'wa_tpl_delivered': '',
   'wa_tpl_lang': 'en',
   'wa_msg_ready':
-      'Hello {name}, your {device} (Job {job}) is ready for pickup.\nThank you, {shop} {phone}',
+  'Hello {name}, your {device} (Job {job}) is ready for pickup.\nThank you, {shop} {phone}',
   'wa_msg_delivered':
-      'Hello {name}, your {device} (Job {job}) has been delivered.\nThank you for choosing {shop}!',
+  'Hello {name}, your {device} (Job {job}) has been delivered.\nThank you for choosing {shop}!',
   'email_enabled': '0',
   'brevo_api_key': '',
   'email_sender': '',
@@ -123,17 +123,17 @@ const Map<String, String> kDefaultSettings = {
   'email_attach_pdf': '1',
   'email_subject_received': 'Your {device} has been received - {job}',
   'email_body_received':
-      'Hello {name},\n\nWe have received your {device}.\nJob ID: {job}\nReceipt No: {receipt}\nExpected delivery: {expected}\n\nThank you,\n{shop}\n{phone}',
+  'Hello {name},\n\nWe have received your {device}.\nJob ID: {job}\nReceipt No: {receipt}\nExpected delivery: {expected}\n\nThank you,\n{shop}\n{phone}',
   'email_subject_ready': 'Your {device} is ready for pickup - {job}',
   'email_body_ready':
-      'Hello {name},\n\nYour {device} (Job {job}) is ready for pickup.\nBalance due: {balance}\n\nThank you,\n{shop}\n{phone}',
+  'Hello {name},\n\nYour {device} (Job {job}) is ready for pickup.\nBalance due: {balance}\n\nThank you,\n{shop}\n{phone}',
   'email_auto_final': '1', // email automatically when delivered / returned
   'email_subject_delivered': 'Thank you - {device} delivered ({job})',
   'email_body_delivered':
-      'Hello {name},\n\nYour {device} (Job {job}) has been delivered.\nTotal: {total}\nBalance: {balance}\n\nIf anything is not right, please contact us.\n\nThank you,\n{shop}\n{phone}',
+  'Hello {name},\n\nYour {device} (Job {job}) has been delivered.\nTotal: {total}\nBalance: {balance}\n\nIf anything is not right, please contact us.\n\nThank you,\n{shop}\n{phone}',
   'email_subject_returned': 'Your {device} is being returned - {job}',
   'email_body_returned':
-      'Hello {name},\n\nWe are sorry, we could not repair your {device} (Job {job}).\nReason: {reason}\nInspection fee: {fee}\nRefund: {refund}\n\nPlease collect your device whenever convenient.\n\nThank you,\n{shop}\n{phone}',
+  'Hello {name},\n\nWe are sorry, we could not repair your {device} (Job {job}).\nReason: {reason}\nInspection fee: {fee}\nRefund: {refund}\n\nPlease collect your device whenever convenient.\n\nThank you,\n{shop}\n{phone}',
 };
 
 class AppDb {
@@ -452,6 +452,24 @@ class AppDb {
     return true;
   }
 
+  /// Renames [oldName] to [newName] after checking [password].
+  /// Returns null on success, otherwise an error message.
+  Future<String?> changeUsername(
+      String oldName, String password, String newName) async {
+    final n = newName.trim();
+    if (n.length < 3) return 'Username must be at least 3 characters.';
+    if (n.contains(RegExp(r'\s'))) return 'Username cannot contain spaces.';
+    if (!await login(oldName, password)) return 'Current password is wrong.';
+    if (n == oldName.trim()) return null;
+    final taken = await _db.query('users',
+        where: 'username = ? COLLATE NOCASE', whereArgs: [n]);
+    if (taken.isNotEmpty) return 'That username is already used.';
+    await _db.update('users', {'username': n},
+        where: 'username = ?', whereArgs: [oldName.trim()]);
+    await saveSettings({'last_user': n});
+    return null;
+  }
+
   // ------------------------------------------------- forgotten password
   int _recoveryFails = 0;
   DateTime? _recoveryLockedUntil;
@@ -509,10 +527,10 @@ class AppDb {
     final r = q.trim().isEmpty
         ? await _db.query('customers', orderBy: 'id DESC', limit: 200)
         : await _db.query('customers',
-            where: 'name LIKE ? OR phone LIKE ? OR code LIKE ? OR email LIKE ?',
-            whereArgs: [like, like, like, like],
-            orderBy: 'id DESC',
-            limit: 200);
+        where: 'name LIKE ? OR phone LIKE ? OR code LIKE ? OR email LIKE ?',
+        whereArgs: [like, like, like, like],
+        orderBy: 'id DESC',
+        limit: 200);
     return r.map(Customer.fromMap).toList();
   }
 
@@ -596,12 +614,12 @@ class AppDb {
         custId = await tx.insert(
             'customers',
             Customer(
-                    code: 'C-${_pad(n, 6)}',
-                    name: customerName.trim(),
-                    phone: phone.trim(),
-                    email: email.trim().toLowerCase(),
-                    address: address.trim(),
-                    emailConsent: emailConsent)
+                code: 'C-${_pad(n, 6)}',
+                name: customerName.trim(),
+                phone: phone.trim(),
+                email: email.trim().toLowerCase(),
+                address: address.trim(),
+                emailConsent: emailConsent)
                 .toMap());
       }
       // numbers
@@ -695,7 +713,7 @@ class AppDb {
     final r = await _db.rawQuery(sql, args);
     return r
         .map((m) => JobRow(Job.fromMap(m), (m['customer_name'] ?? '') as String,
-            (m['customer_phone'] ?? '') as String, ((m['paid'] ?? 0) as num).toDouble()))
+        (m['customer_phone'] ?? '') as String, ((m['paid'] ?? 0) as num).toDouble()))
         .toList();
   }
 
@@ -725,8 +743,8 @@ class AppDb {
   /// refund (negative payment). Returns the refund amount (0 if none).
   Future<double> returnUnrepaired(int jobId,
       {required String reason,
-      double inspectionFee = 0,
-      String refundMethod = 'Cash'}) async {
+        double inspectionFee = 0,
+        String refundMethod = 'Cash'}) async {
     final now = DateTime.now();
     double refund = 0;
     await _db.transaction((tx) async {
@@ -770,9 +788,9 @@ class AppDb {
 
   Future<void> updateCharges(int jobId,
       {required double repair,
-      required double parts,
-      required double discount,
-      required double taxRate}) async {
+        required double parts,
+        required double discount,
+        required double taxRate}) async {
     await _db.update(
         'jobs',
         {
@@ -828,13 +846,13 @@ class AppDb {
   /// list, receipts and customer history can never disagree.
   Future<Payment> saveChargesAndPay(int jobId,
       {required double repair,
-      required double parts,
-      required double discount,
-      required double taxRate,
-      required double amount,
-      required String method,
-      required String kind,
-      String note = ''}) {
+        required double parts,
+        required double discount,
+        required double taxRate,
+        required double amount,
+        required String method,
+        required String kind,
+        String note = ''}) {
     return _db.transaction((tx) async {
       await tx.update(
           'jobs',
@@ -854,7 +872,7 @@ class AppDb {
   Future<Payment> addPayment(int jobId, double amount, String method,
       {String kind = 'payment', String note = ''}) {
     return _db.transaction(
-        (tx) => _insertPayment(tx, jobId, amount, method, kind, note));
+            (tx) => _insertPayment(tx, jobId, amount, method, kind, note));
   }
 
   // -------------------------------------------------------------- receipts
@@ -949,7 +967,7 @@ class AppDb {
   /// Token number of a payment within its day (001, 002, ...).
   Future<int> dailySeq(Payment p) async {
     final day =
-        DateTime(p.paidAt.year, p.paidAt.month, p.paidAt.day).toIso8601String();
+    DateTime(p.paidAt.year, p.paidAt.month, p.paidAt.day).toIso8601String();
     final r = await _db.rawQuery(
         'SELECT COUNT(*) AS n FROM payments WHERE paid_at >= ? AND id <= ?',
         [day, p.id ?? 0]);

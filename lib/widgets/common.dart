@@ -61,6 +61,12 @@ class AppNav extends ChangeNotifier {
   int? pendingReadyWaJobId; // 'ready' WhatsApp waits for this job's bill to be entered
   String? receiptQuery; // pre-fills the Receipts search when jumping there
 
+  /// Updates the shown user name after a rename (stays logged in).
+  void rename(String u) {
+    user = u;
+    notifyListeners();
+  }
+
   void login(String u) {
     loggedIn = true;
     user = u;
@@ -128,19 +134,19 @@ class PageHeader extends StatelessWidget {
   const PageHeader(this.title, {super.key, this.subtitle, this.actions = const []});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title,
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-              if (subtitle != null)
-                Text(subtitle!, style: TextStyle(color: Colors.grey.shade600)),
-            ]),
-          ),
-          ...actions,
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Row(children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title,
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+          if (subtitle != null)
+            Text(subtitle!, style: TextStyle(color: Colors.grey.shade600)),
         ]),
-      );
+      ),
+      ...actions,
+    ]),
+  );
 }
 
 class Panel extends StatelessWidget {
@@ -150,29 +156,29 @@ class Panel extends StatelessWidget {
   final Widget? trailing;
   const Panel(
       {super.key,
-      required this.child,
-      this.padding = const EdgeInsets.all(16),
-      this.title,
-      this.trailing});
+        required this.child,
+        this.padding = const EdgeInsets.all(16),
+        this.title,
+        this.trailing});
   @override
   Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: padding,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (title != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(children: [
-                  Expanded(
-                      child: Text(title!,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-                  if (trailing != null) trailing!,
-                ]),
-              ),
-            child,
-          ]),
-        ),
-      );
+    child: Padding(
+      padding: padding,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (title != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(children: [
+              Expanded(
+                  child: Text(title!,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+              if (trailing != null) trailing!,
+            ]),
+          ),
+        child,
+      ]),
+    ),
+  );
 }
 
 class StatusChip extends StatelessWidget {
@@ -231,55 +237,55 @@ class Field extends StatelessWidget {
   final TextInputAction? textInputAction;
   const Field(this.label, this.controller,
       {super.key,
-      this.maxLines = 1,
-      this.number = false,
-      this.phone = false,
-      this.email = false,
-      this.required = false,
-      this.obscure = false,
-      this.hint,
-      this.onChanged,
-      this.onSubmit,
-      this.suffix,
-      this.readOnly = false,
-      this.focusNode,
-      this.textInputAction});
+        this.maxLines = 1,
+        this.number = false,
+        this.phone = false,
+        this.email = false,
+        this.required = false,
+        this.obscure = false,
+        this.hint,
+        this.onChanged,
+        this.onSubmit,
+        this.suffix,
+        this.readOnly = false,
+        this.focusNode,
+        this.textInputAction});
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        focusNode: focusNode,
-        textInputAction: textInputAction,
-        maxLines: maxLines,
-        obscureText: obscure,
-        readOnly: readOnly,
-        onChanged: onChanged,
-        onFieldSubmitted: onSubmit,
-        keyboardType: number
-            ? const TextInputType.numberWithOptions(decimal: true)
-            : phone
-                ? TextInputType.phone
-                : email
-                    ? TextInputType.emailAddress
-                    : null,
-        inputFormatters: number
-            ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
-            : email
-                ? [
-                    // only letters, digits, dot and @ - blocks commas, spaces, symbols
-                    FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9.@]')),
-                    TextInputFormatter.withFunction((o, n) =>
-                        n.copyWith(text: n.text.toLowerCase())),
-                  ]
-                : null,
-        decoration: InputDecoration(
-            labelText: required ? '$label *' : label, hintText: hint, suffixIcon: suffix),
-        validator: email
-            ? (v) => gmailValidator(v, required: required)
-            : required
-                ? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null
-                : null,
-      );
+    controller: controller,
+    focusNode: focusNode,
+    textInputAction: textInputAction,
+    maxLines: maxLines,
+    obscureText: obscure,
+    readOnly: readOnly,
+    onChanged: onChanged,
+    onFieldSubmitted: onSubmit,
+    keyboardType: number
+        ? const TextInputType.numberWithOptions(decimal: true)
+        : phone
+        ? TextInputType.phone
+        : email
+        ? TextInputType.emailAddress
+        : null,
+    inputFormatters: number
+        ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
+        : email
+        ? [
+      // only letters, digits, dot and @ - blocks commas, spaces, symbols
+      FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9.@]')),
+      TextInputFormatter.withFunction((o, n) =>
+          n.copyWith(text: n.text.toLowerCase())),
+    ]
+        : null,
+    decoration: InputDecoration(
+        labelText: required ? '$label *' : label, hintText: hint, suffixIcon: suffix),
+    validator: email
+        ? (v) => gmailValidator(v, required: required)
+        : required
+        ? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null
+        : null,
+  );
 }
 
 double parseNum(String s) => double.tryParse(s.trim()) ?? 0;
@@ -293,26 +299,26 @@ class Stat extends StatelessWidget {
   const Stat(this.label, this.value, this.icon, this.color, {super.key, this.sub});
   @override
   Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                  color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, color: color),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-                Text(value,
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-                if (sub != null)
-                  Text(sub!, style: TextStyle(color: Colors.grey.shade500, fontSize: 11)),
-              ]),
-            ),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+              color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(10)),
+          child: Icon(icon, color: color),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+            Text(value,
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+            if (sub != null)
+              Text(sub!, style: TextStyle(color: Colors.grey.shade500, fontSize: 11)),
           ]),
         ),
-      );
+      ]),
+    ),
+  );
 }

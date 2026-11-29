@@ -11,7 +11,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _u = TextEditingController(text: 'admin');
+  final _u = TextEditingController(
+      text: AppDb.instance.setting('last_user').isEmpty ? 'admin' : AppDb.instance.setting('last_user'));
   final _p = TextEditingController();
   bool _hide = true;
   bool _busy = false;
@@ -25,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final ok = await AppDb.instance.login(_u.text, _p.text);
     if (!mounted) return;
     if (ok) {
+      await AppDb.instance.saveSettings({'last_user': _u.text.trim()});
       AppNav.instance.login(_u.text.trim());
     } else {
       setState(() {
@@ -122,13 +124,13 @@ class _LoginScreenState extends State<LoginScreen> {
               errorBuilder: (_, e, ___) {
                 debugPrint('login background failed to load: $e');
                 return Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                      colors: [kNavy, kBlue],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight),
-                ),
-              );
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                        colors: [kNavy, kBlue],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight),
+                  ),
+                );
               },
             ),
             // Blue tint overlay so the white text stays readable
@@ -209,31 +211,31 @@ class _ForgotDialogState extends State<_ForgotDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Reset password'),
-        content: SizedBox(
-          width: 400,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Enter the recovery code (only the software owner has it) and choose a new password.',
-                style: TextStyle(fontSize: 13)),
-            const SizedBox(height: 12),
-            Field('Username', _user),
-            const SizedBox(height: 10),
-            Field('Recovery code', _code),
-            const SizedBox(height: 10),
-            Field('New password', _new1, obscure: true),
-            const SizedBox(height: 10),
-            Field('Repeat new password', _new2, obscure: true),
-            if (_err != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(_err!, style: TextStyle(color: Colors.red.shade700)),
-              ),
-            if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
-          ]),
-        ),
-        actions: [
-          TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: _busy ? null : _reset, child: const Text('Reset password')),
-        ],
-      );
+    title: const Text('Reset password'),
+    content: SizedBox(
+      width: 400,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Enter the recovery code (only the software owner has it) and choose a new password.',
+            style: TextStyle(fontSize: 13)),
+        const SizedBox(height: 12),
+        Field('Username', _user),
+        const SizedBox(height: 10),
+        Field('Recovery code', _code),
+        const SizedBox(height: 10),
+        Field('New password', _new1, obscure: true),
+        const SizedBox(height: 10),
+        Field('Repeat new password', _new2, obscure: true),
+        if (_err != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(_err!, style: TextStyle(color: Colors.red.shade700)),
+          ),
+        if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
+      ]),
+    ),
+    actions: [
+      TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('Cancel')),
+      FilledButton(onPressed: _busy ? null : _reset, child: const Text('Reset password')),
+    ],
+  );
 }
