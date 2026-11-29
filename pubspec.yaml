@@ -1,0 +1,49 @@
+name: technia
+description: TECHNIA - Maintenance & Repair Management (offline Windows desktop app)
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sqflite_common_ffi: ^2.3.3
+  sqlite3_flutter_libs: ^0.5.24
+  path: ^1.9.0
+  path_provider: ^2.1.4
+  pdf: ^3.11.1
+  printing: ^5.13.1
+  barcode: ^2.2.8
+  provider: ^6.1.2
+  file_picker: ^8.1.2
+  http: ^1.2.2
+  intl: ">=0.19.0 <1.0.0"
+  crypto: ^3.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/logo.png
+    - assets/fonts/
+  fonts:
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic-Regular.ttf
+        - asset: assets/fonts/NotoSansArabic-Bold.ttf
+          weight: 700
+
+# Fixes: image-4.11.0 "decodeLazy isn't defined for ZLibDecoder" build error
+dependency_overrides:
+  image: 4.5.4

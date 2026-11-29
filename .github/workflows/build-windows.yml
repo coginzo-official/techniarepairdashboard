@@ -1,0 +1,49 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Windows runner
+        run: flutter create --platforms=windows --project-name technia --org com.technia .
+
+      - name: Set window title
+        shell: pwsh
+        run: (Get-Content windows/runner/main.cpp) -replace 'L"technia"','L"TECHNIA"' | Set-Content windows/runner/main.cpp
+
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+      - run: flutter build windows --release
+
+      - name: Bundle runtime DLLs and verify release
+        shell: pwsh
+        run: ./installer/prepare_release.ps1 -Exe technia.exe
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\technia.iss'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TECHNIA-Setup
+          path: dist/TECHNIA-Setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TECHNIA-portable
+          path: build/windows/x64/runner/Release/
