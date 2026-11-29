@@ -59,24 +59,57 @@ class UpdateService {
     if (uri == null || !uri.hasScheme) {
       throw 'The update link is not valid.';
     }
-    final res = await http.get(uri).timeout(const Duration(seconds: 20));
+    // A changing ?t= value stops GitHub's cache from serving an old copy.
+    final fresh = uri.replace(queryParameters: {
+      ...uri.queryParameters,
+      't': DateTime.now().millisecondsSinceEpoch.toString(),
+    });
+    final res = await http.get(fresh, headers: {'Cache-Control': 'no-cache'})
+        .timeout(const Duration(seconds: 20));
     if (res.statusCode != 200) {
       throw 'Update server answered ${res.statusCode}.';
     }
     final m = jsonDecode(utf8.decode(res.bodyBytes));
-    if (m is! Map || m['version'] == null || m['url'] == null) {
+    if (m is! Map) throw 'The update file is not valid.';
+
+    List<String> argsOf(Map e) => e['args'] is List
+        ? [for (final a in e['args']) a.toString()]
+        : const ['/SILENT', '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'];
+
+    // Every version listed in the file (history). The top-level
+    // version/url/notes are the newest one and are kept for older apps.
+    final entries = <Map>[
+      if (m['versions'] is List)
+        for (final e in m['versions'])
+          if (e is Map && e['version'] != null && e['url'] != null) e,
+      if (m['version'] != null && m['url'] != null) m,
+    ];
+    if (entries.isEmpty) {
       throw 'The update file is missing "version" or "url".';
     }
-    final info = UpdateInfo(
-      version: m['version'].toString(),
-      url: m['url'].toString(),
-      notes: (m['notes'] ?? '').toString(),
-      sha256: (m['sha256'] ?? '').toString().toLowerCase(),
-      args: m['args'] is List
-          ? [for (final a in m['args']) a.toString()]
-          : const ['/SILENT', '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'],
+    // Newest version overall.
+    entries.sort((a, b) =>
+        compareVersions(b['version'].toString(), a['version'].toString()));
+    final latest = entries.first;
+    if (compareVersions(latest['version'].toString(), kAppVersion) <= 0) {
+      return null; // already up to date
+    }
+    // Notes of every version newer than the installed one, newest first.
+    final seen = <String>{};
+    final notes = <String>[];
+    for (final e in entries) {
+      final v = e['version'].toString();
+      if (compareVersions(v, kAppVersion) <= 0 || !seen.add(v)) continue;
+      final n = (e['notes'] ?? '').toString().trim();
+      notes.add(n.isEmpty ? v : '$v: $n');
+    }
+    return UpdateInfo(
+      version: latest['version'].toString(),
+      url: latest['url'].toString(),
+      notes: notes.join('\n'),
+      sha256: (latest['sha256'] ?? '').toString().toLowerCase(),
+      args: argsOf(latest),
     );
-    return compareVersions(info.version, kAppVersion) > 0 ? info : null;
   }
 
   /// Downloads the installer to the temp folder, reporting 0..1 progress.
