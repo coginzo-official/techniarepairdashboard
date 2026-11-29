@@ -150,12 +150,32 @@ class UpdateService {
   }
 
   /// Starts the installer and closes the app so it can replace the files.
-  /// The installer reopens the app when it finishes.
+  /// A small helper script waits for the installer to finish and then starts
+  /// the app again, so the restart does not depend on the installer itself.
   static Future<void> install(File installer, UpdateInfo info) async {
     if (!Platform.isWindows) {
       throw 'Automatic install is only available on Windows.';
     }
-    await Process.start(installer.path, info.args,
+    final appExe = Platform.resolvedExecutable; // the running TECHNIA exe
+    final exeName = p.basename(appExe);
+    // The script restarts the app itself, so drop the installer's own restart.
+    final args = info.args
+        .where((a) => a.toUpperCase() != '/RESTARTAPPLICATIONS')
+        .map((a) => a.contains(' ') ? '"$a"' : a)
+        .join(' ');
+    final bat = File(p.join(installer.parent.path, 'run_update.bat'));
+    await bat.writeAsString([
+      '@echo off',
+      'rem wait for the app to close',
+      'ping 127.0.0.1 -n 3 >nul',
+      'start "" /wait "${installer.path}" $args',
+      'ping 127.0.0.1 -n 3 >nul',
+      'rem start the app unless the installer already did',
+      'tasklist /FI "IMAGENAME eq $exeName" 2>nul | find /I "$exeName" >nul',
+      'if errorlevel 1 start "" "$appExe"',
+      '',
+    ].join('\r\n'));
+    await Process.start('cmd.exe', ['/c', bat.path],
         mode: ProcessStartMode.detached, runInShell: false);
     await Future<void>.delayed(const Duration(milliseconds: 600));
     exit(0);
