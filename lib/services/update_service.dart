@@ -8,7 +8,7 @@ import 'package:path/path.dart' as p;
 
 /// The version of THIS build. Raise it every time you publish a new release
 /// (it must match the "version" you write in the update manifest).
-const String kAppVersion = '1.0.1';
+const String kAppVersion = '1.0.2';
 
 /// Where the app looks for new versions. Built in, so users never type it.
 const String kUpdateManifestUrl =
@@ -180,6 +180,9 @@ class UpdateService {
     final args = [
       ...info.args.where((a) => a.toUpperCase() != '/RESTARTAPPLICATIONS'),
       '/NORESTART',
+      if (!info.args.any((a) => a.toUpperCase() == '/SP-')) '/SP-',
+      if (!info.args.any((a) => a.toUpperCase() == '/SUPPRESSMSGBOXES'))
+        '/SUPPRESSMSGBOXES',
     ];
     // Start-Process goes through ShellExecute, so an installer that asks for
     // administrator rights (UAC) starts normally. Process.start() would fail

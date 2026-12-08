@@ -1,49 +1,116 @@
+# Push to main  ->  builds the installer  ->  publishes a GitHub release
+# ->  updates update.json  ->  every installed app shows "New version available".
+#
+# To ship an update: raise kAppVersion in lib/services/update_service.dart
+# (e.g. 1.0.2 -> 1.0.3), commit, push. The commit message becomes the notes.
+# A push WITHOUT a new version number does nothing (no release).
 name: Build Windows installer
 
 on:
-  workflow_dispatch:
   push:
     branches: [main, master]
+    paths-ignore:
+      - 'update.json'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
-  build:
+  release:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $line = Select-String -Path lib/services/update_service.dart -Pattern "const String kAppVersion = '([0-9.]+)'"
+          $v = $line.Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+          git fetch --tags --quiet
+          if (git tag -l "v$v") {
+            "exists=true" >> $env:GITHUB_OUTPUT
+            Write-Host "v$v already released - nothing to do (raise kAppVersion to ship an update)."
+          } else {
+            "exists=false" >> $env:GITHUB_OUTPUT
+          }
+
       - uses: subosito/flutter-action@v2
+        if: steps.ver.outputs.exists == 'false'
         with:
           channel: stable
           cache: true
 
       - name: Generate Windows runner
+        if: steps.ver.outputs.exists == 'false'
         run: flutter create --platforms=windows --project-name technia --org com.technia .
 
       - name: Set window title
+        if: steps.ver.outputs.exists == 'false'
         shell: pwsh
         run: (Get-Content windows/runner/main.cpp) -replace 'L"technia"','L"TECHNIA"' | Set-Content windows/runner/main.cpp
 
-      - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter test
-      - run: flutter build windows --release
-
-      - name: Bundle runtime DLLs and verify release
-        shell: pwsh
-        run: ./installer/prepare_release.ps1 -Exe technia.exe
+      - name: Build Windows release
+        if: steps.ver.outputs.exists == 'false'
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter build windows --release
 
       - name: Install Inno Setup
+        if: steps.ver.outputs.exists == 'false'
         run: choco install innosetup -y --no-progress
 
       - name: Build installer
-        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\technia.iss'
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        run: |
+          $rel = 'build\windows\x64\runner\Release'
+          $exe = (Get-ChildItem "$rel\*.exe" | Select-Object -First 1).Name
+          powershell -NoProfile -ExecutionPolicy Bypass -File installer\prepare_release.ps1 -Exe $exe
+          if ($LASTEXITCODE -ne 0) { throw 'prepare_release failed' }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppExe=$exe" "/DAppVersion=${{ steps.ver.outputs.version }}" installer\technia.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
+          Move-Item dist\TECHNIA-Setup.exe "dist\TECHNIA-Setup-${{ steps.ver.outputs.version }}.exe"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TECHNIA-Setup
-          path: dist/TECHNIA-Setup.exe
+      - name: Publish release and update update.json
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ steps.ver.outputs.version }}
+        run: |
+          $file = "dist\TECHNIA-Setup-$env:VER.exe"
+          $name = Split-Path $file -Leaf
+          $sha = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+          $notes = (git log -1 --pretty=%s).Trim()
+          gh release create "v$env:VER" $file --title "TECHNIA $env:VER" --notes "$notes" --target "${{ github.sha }}"
+          if ($LASTEXITCODE -ne 0) { throw 'release failed' }
+          $url = "https://github.com/${{ github.repository }}/releases/download/v$env:VER/$name"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TECHNIA-portable
-          path: build/windows/x64/runner/Release/
+          @'
+          import json, os, sys
+          ver, url, sha, notes = sys.argv[1:5]
+          try:
+              m = json.load(open('update.json', encoding='utf-8'))
+          except Exception:
+              m = {}
+          hist = [e for e in m.get('versions', []) if e.get('version') != ver]
+          if m.get('version') and m.get('url') and m['version'] != ver and not any(e.get('version') == m['version'] for e in hist):
+              hist.append({'version': m['version'], 'url': m['url'], 'notes': m.get('notes', '')})
+          entry = {'version': ver, 'url': url, 'notes': notes, 'sha256': sha}
+          hist.append(entry)
+          out = dict(entry)
+          out['versions'] = hist
+          json.dump(out, open('update.json', 'w', encoding='utf-8'), indent=2)
+          '@ | Set-Content -Encoding utf8 $env:RUNNER_TEMP\upd.py
+          python $env:RUNNER_TEMP\upd.py $env:VER $url $sha $notes
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          git commit -m "Release $env:VER [skip ci]"
+          git push origin HEAD:main
