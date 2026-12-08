@@ -112,72 +112,96 @@ class UpdateService {
     );
   }
 
-  /// Downloads the installer to the temp folder, reporting 0..1 progress.
+  /// Downloads the installer to the temp folder, reporting 0..1 progress
+  /// (not called when the server does not send the size).
   static Future<File> download(UpdateInfo info,
       {void Function(double)? onProgress}) async {
+    final uri = Uri.tryParse(info.url.trim());
+    if (uri == null || !uri.hasScheme || !uri.host.isNotEmpty) {
+      throw 'The download link in the update file is not valid.';
+    }
     final client = http.Client();
+    Directory? dir;
+    IOSink? sink;
     try {
-      final req = http.Request('GET', Uri.parse(info.url));
-      final res = await client.send(req).timeout(const Duration(seconds: 30));
+      final res = await client
+          .send(http.Request('GET', uri)) // follows redirects (GitHub releases)
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode != 200) {
         throw 'Download failed (${res.statusCode}).';
       }
-      final name = p.basename(Uri.parse(info.url).path).isEmpty
-          ? 'update.exe'
-          : p.basename(Uri.parse(info.url).path);
-      final dir = await Directory.systemTemp.createTemp('technia_update_');
+      var name = p.basename(uri.path);
+      if (name.isEmpty || !name.toLowerCase().endsWith('.exe')) {
+        name = 'update.exe';
+      }
+      dir = await Directory.systemTemp.createTemp('technia_update_');
       final file = File(p.join(dir.path, name));
-      final sink = file.openWrite();
+      sink = file.openWrite();
       final total = res.contentLength ?? 0;
       var got = 0;
-      await for (final chunk in res.stream) {
+      // A stalled connection fails after 60s without data instead of hanging.
+      await for (final chunk
+          in res.stream.timeout(const Duration(seconds: 60))) {
         sink.add(chunk);
         got += chunk.length;
-        if (total > 0) onProgress?.call(got / total);
+        if (total > 0) onProgress?.call((got / total).clamp(0.0, 1.0));
       }
+      await sink.flush();
       await sink.close();
+      sink = null;
       if (info.sha256.isNotEmpty) {
         final digest = sha256.convert(await file.readAsBytes()).toString();
-        if (digest != info.sha256) {
-          await file.delete();
+        if (digest != info.sha256.trim().toLowerCase()) {
           throw 'The downloaded file is damaged (checksum mismatch).';
         }
       }
       return file;
+    } catch (_) {
+      // Release the file handle and remove the partial download.
+      try {
+        await sink?.close();
+      } catch (_) {}
+      try {
+        await dir?.delete(recursive: true);
+      } catch (_) {}
+      rethrow;
     } finally {
       client.close();
     }
   }
 
   /// Starts the installer and closes the app so it can replace the files.
-  /// A small helper script waits for the installer to finish and then starts
-  /// the app again, so the restart does not depend on the installer itself.
+  /// The installer (technia.iss) starts TECHNIA again when it finishes, so no
+  /// helper script or extra window is needed.
   static Future<void> install(File installer, UpdateInfo info) async {
     if (!Platform.isWindows) {
       throw 'Automatic install is only available on Windows.';
     }
-    final appExe = Platform.resolvedExecutable; // the running TECHNIA exe
-    final exeName = p.basename(appExe);
-    // The script restarts the app itself, so drop the installer's own restart.
-    final args = info.args
-        .where((a) => a.toUpperCase() != '/RESTARTAPPLICATIONS')
-        .map((a) => a.contains(' ') ? '"$a"' : a)
-        .join(' ');
-    final bat = File(p.join(installer.parent.path, 'run_update.bat'));
-    await bat.writeAsString([
-      '@echo off',
-      'rem wait for the app to close',
-      'ping 127.0.0.1 -n 3 >nul',
-      'start "" /wait "${installer.path}" $args',
-      'ping 127.0.0.1 -n 3 >nul',
-      'rem start the app unless the installer already did',
-      'tasklist /FI "IMAGENAME eq $exeName" 2>nul | find /I "$exeName" >nul',
-      'if errorlevel 1 start "" "$appExe"',
-      '',
-    ].join('\r\n'));
-    await Process.start('cmd.exe', ['/c', bat.path],
-        mode: ProcessStartMode.detached, runInShell: false);
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final args = [
+      ...info.args.where((a) => a.toUpperCase() != '/RESTARTAPPLICATIONS'),
+      '/NORESTART',
+    ];
+    // Start-Process goes through ShellExecute, so an installer that asks for
+    // administrator rights (UAC) starts normally. Process.start() would fail
+    // with "requires elevation" (error 740) and the update would never run.
+    String q(String v) => "'${v.replaceAll("'", "''")}'";
+    try {
+      await Process.start(
+          'powershell',
+          [
+            '-NoProfile',
+            '-WindowStyle',
+            'Hidden',
+            '-Command',
+            'Start-Process -FilePath ${q(installer.path)} '
+                '-ArgumentList ${args.map(q).join(',')}',
+          ],
+          mode: ProcessStartMode.detached);
+    } on ProcessException {
+      await Process.start(installer.path, args,
+          mode: ProcessStartMode.detached, runInShell: true);
+    }
+    await Future<void>.delayed(const Duration(seconds: 2));
     exit(0);
   }
 }

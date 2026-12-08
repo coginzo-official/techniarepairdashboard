@@ -7,50 +7,61 @@ import 'common.dart';
 /// Downloads and installs [info], showing a progress dialog. The app closes
 /// itself and the installer reopens it.
 Future<void> runUpdate(BuildContext context, UpdateInfo info) async {
-  final progress = ValueNotifier<double?>(0);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final messenger = context;
+  final progress = ValueNotifier<double?>(null); // null = unknown size
   showDialog(
     context: context,
     barrierDismissible: false,
-    builder: (_) => AlertDialog(
-      title: Text('Updating to ${info.version}'),
-      content: ValueListenableBuilder<double?>(
-        valueListenable: progress,
-        builder: (_, v, __) => Column(mainAxisSize: MainAxisSize.min, children: [
-          LinearProgressIndicator(value: v),
-          const SizedBox(height: 10),
-          const Text('Downloading... the app will restart by itself.'),
-        ]),
+    builder: (_) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: Text('Updating to ${info.version}'),
+        content: ValueListenableBuilder<double?>(
+          valueListenable: progress,
+          builder: (_, v, __) =>
+              Column(mainAxisSize: MainAxisSize.min, children: [
+            LinearProgressIndicator(value: v),
+            const SizedBox(height: 10),
+            const Text('Downloading... the app will restart by itself.'),
+          ]),
+        ),
       ),
     ),
   );
   try {
-    final f = await UpdateService.download(info, onProgress: (v) => progress.value = v);
+    final f = await UpdateService.download(info,
+        onProgress: (v) => progress.value = v);
     await UpdateService.install(f, info);
   } catch (e) {
-    if (context.mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
-      toast(context, e.toString(), error: true);
-    }
+    navigator.pop(); // close the progress dialog
+    if (messenger.mounted) toast(messenger, e.toString(), error: true);
   }
 }
+
+bool _promptShown = false;
 
 /// Called once after the app starts: if a newer version exists, asks the user
 /// whether to install it now. Silent when up to date or offline.
 Future<void> promptUpdateIfAny() async {
+  if (_promptShown) return;
   try {
     final info = await UpdateService.check(kUpdateManifestUrl);
-    final ctx = PrintService.navKey.currentContext;
+    // navKey.currentContext is the Navigator's OWN context, which has no
+    // Navigator above it, so showDialog failed silently. Use the overlay.
+    final ctx = PrintService.navKey.currentState?.overlay?.context;
     if (info == null || ctx == null || !ctx.mounted) return;
+    _promptShown = true;
     final ok = await showDialog<bool>(
       context: ctx,
-      builder: (_) => AlertDialog(
+      builder: (dctx) => AlertDialog(
         title: Text('New version ${info.version} available'),
         content: Text(info.notes.isEmpty
             ? 'Install it now? The app restarts by itself and your data is not touched.'
             : '${info.notes}\n\nInstall it now? The app restarts by itself and your data is not touched.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Later')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Update now')),
+          TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('Later')),
+          FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('Update now')),
         ],
       ),
     );
@@ -93,7 +104,11 @@ class _UpdatePanelState extends State<UpdatePanel> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not check for updates: $e');
+      setState(() {
+        _info = null;
+        _checked = false;
+        _error = 'Could not check for updates: $e';
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }

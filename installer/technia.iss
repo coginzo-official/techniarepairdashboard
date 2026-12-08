@@ -3,7 +3,9 @@
 ; Compile with:  iscc installer\technia.iss
 
 #define AppName "TECHNIA"
-#define AppVersion "1.0.0"
+#ifndef AppVersion
+  #define AppVersion "1.0.2"
+#endif
 #ifndef AppExe
   #define AppExe "technia.exe"
 #endif
@@ -27,6 +29,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#AppExe}
 PrivilegesRequired=admin
 CloseApplications=yes
+RestartApplications=no
 #ifexist "..\windows\runner\resources\app_icon.ico"
 SetupIconFile=..\windows\runner\resources\app_icon.ico
 #endif
@@ -48,7 +51,8 @@ Name: "{autodesktop}\TECHNIA"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 #ifexist "redist\vc_redist.x64.exe"
 Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing Microsoft Visual C++ runtime..."; Check: NeedsVCRedist; Flags: waituntilterminated
 #endif
-Filename: "{app}\{#AppExe}"; Description: "Launch TECHNIA"; Flags: nowait postinstall skipifsilent
+; No "skipifsilent": the in-app updater runs this installer silently and the app must reopen by itself.
+Filename: "{app}\{#AppExe}"; Description: "Launch TECHNIA"; Flags: nowait postinstall runasoriginaluser
 
 ; Customer data lives in %APPDATA%\...\technia.db and is intentionally NOT removed on uninstall.
 
