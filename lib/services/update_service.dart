@@ -8,7 +8,7 @@ import 'package:path/path.dart' as p;
 
 /// The version of THIS build. Raise it every time you publish a new release
 /// (it must match the "version" you write in the update manifest).
-const String kAppVersion = '1.0.2';
+const String kAppVersion = '1.0.3';
 
 /// Where the app looks for new versions. Built in, so users never type it.
 const String kUpdateManifestUrl =
