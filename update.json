@@ -1,8 +1,8 @@
 {
-  "version": "1.0.7",
-  "url": "https://github.com/coginzo-official/techniarepairdashboard/releases/download/v1.0.7/TECHNIA-Setup-1.0.7.exe",
-  "notes": "v1.0.7",
-  "sha256": "609c0ffd76d48c35afea60a6281849f7275e1f66136a3148dd9d509e22180faa",
+  "version": "1.0.8",
+  "url": "https://github.com/coginzo-official/techniarepairdashboard/releases/download/v1.0.8/TECHNIA-Setup-1.0.8.exe",
+  "notes": "v1.0.8",
+  "sha256": "dea86f905bf576ecb676367db11aaca17bb146b43fc926f008d5a31bcddf9d3a",
   "versions": [
     {
       "version": "1.0.2",
@@ -44,6 +44,12 @@
       "url": "https://github.com/coginzo-official/techniarepairdashboard/releases/download/v1.0.7/TECHNIA-Setup-1.0.7.exe",
       "notes": "v1.0.7",
       "sha256": "609c0ffd76d48c35afea60a6281849f7275e1f66136a3148dd9d509e22180faa"
+    },
+    {
+      "version": "1.0.8",
+      "url": "https://github.com/coginzo-official/techniarepairdashboard/releases/download/v1.0.8/TECHNIA-Setup-1.0.8.exe",
+      "notes": "v1.0.8",
+      "sha256": "dea86f905bf576ecb676367db11aaca17bb146b43fc926f008d5a31bcddf9d3a"
     }
   ]
 }
