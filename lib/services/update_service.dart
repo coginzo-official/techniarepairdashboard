@@ -264,23 +264,45 @@ Log "helper finished"
         [0xEF, 0xBB, 0xBF, ...utf8.encode('$header\n$script')],
         flush: true);
     try {
-      await Process.start(
-          'powershell',
-          [
-            '-NoProfile',
-            '-WindowStyle',
-            'Hidden',
-            '-ExecutionPolicy',
-            'Bypass',
-            '-File',
-            scriptFile.path,
-          ],
-          mode: ProcessStartMode.detached);
-    } on ProcessException {
-      await Process.start(installer.path, args,
-          mode: ProcessStartMode.detached, runInShell: true);
+      File(log).deleteSync();
+    } catch (_) {}
+    // Normal start mode, exactly like print_service / whatsapp_service (those
+    // helpers are known to start on these PCs). Detached mode launches
+    // powershell.exe without a console and it can fail to start at all, which
+    // left the app closing with nothing to bring it back.
+    var helperStarted = false;
+    try {
+      final proc = await Process.start('powershell', [
+        '-NoProfile',
+        '-WindowStyle',
+        'Hidden',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        scriptFile.path,
+      ]);
+      // Drain output so the pipes never block; the helper prints nothing.
+      proc.stdout.drain<void>().catchError((_) {});
+      proc.stderr.drain<void>().catchError((_) {});
+      // Do not close the app until the helper proves it is running (it writes
+      // the first line of the log), so a failed start is never silent.
+      for (var i = 0; i < 40 && !helperStarted; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        helperStarted = File(log).existsSync();
+      }
+    } catch (_) {}
+    if (!helperStarted) {
+      // Fallback: run the installer on its own through cmd "start" (handles
+      // the administrator prompt). The installer may relaunch the app itself.
+      try {
+        await Process.start(
+            'cmd.exe', ['/c', 'start', '""', installer.path, ...args],
+            mode: ProcessStartMode.detached, runInShell: false);
+      } catch (e) {
+        throw 'Could not start the installer: $e';
+      }
     }
-    await Future<void>.delayed(const Duration(seconds: 2));
+    await Future<void>.delayed(const Duration(seconds: 1));
     exit(0);
   }
 }
