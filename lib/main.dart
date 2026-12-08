@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'db/app_db.dart';
+import 'screens/activation_screen.dart';
 import 'screens/drive_missing_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
@@ -26,7 +27,7 @@ class TechniaApp extends StatelessWidget {
       title: 'TECHNIA - Maintenance Management',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      home: ValueListenableBuilder<String?>(
+      home: LicenseGate(child: ValueListenableBuilder<String?>(
         valueListenable: AppDb.instance.driveIssue,
         builder: (_, issue, __) => issue != null
             ? DriveMissingScreen(path: issue)
@@ -36,7 +37,7 @@ class TechniaApp extends StatelessWidget {
               ? const Shell()
               : const LoginScreen(),
         ),
-      ),
+      )),
     );
   }
 }
