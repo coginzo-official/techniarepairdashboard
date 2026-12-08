@@ -8,7 +8,7 @@ import 'package:path/path.dart' as p;
 
 /// The version of THIS build. Raise it every time you publish a new release
 /// (it must match the "version" you write in the update manifest).
-const String kAppVersion = '1.0.5.2';
+const String kAppVersion = '1.0.6';
 
 /// Where the app looks for new versions. Built in, so users never type it.
 const String kUpdateManifestUrl =
@@ -141,7 +141,7 @@ class UpdateService {
       var got = 0;
       // A stalled connection fails after 60s without data instead of hanging.
       await for (final chunk
-          in res.stream.timeout(const Duration(seconds: 60))) {
+      in res.stream.timeout(const Duration(seconds: 60))) {
         sink.add(chunk);
         got += chunk.length;
         if (total > 0) onProgress?.call((got / total).clamp(0.0, 1.0));
@@ -184,20 +184,46 @@ class UpdateService {
       if (!info.args.any((a) => a.toUpperCase() == '/SUPPRESSMSGBOXES'))
         '/SUPPRESSMSGBOXES',
     ];
-    // Start-Process goes through ShellExecute, so an installer that asks for
-    // administrator rights (UAC) starts normally. Process.start() would fail
-    // with "requires elevation" (error 740) and the update would never run.
+    // A small PowerShell script runs the installer, WAITS for it to finish and
+    // then makes sure TECHNIA is running again (it only starts the app when the
+    // installer's own "launch TECHNIA" step did not). Everything is logged to
+    // technia_update.log in the temp folder so a failed update can be diagnosed.
+    // Start-Process goes through ShellExecute, so the installer's administrator
+    // prompt (UAC) works; Process.start() alone would fail with error 740.
     String q(String v) => "'${v.replaceAll("'", "''")}'";
+    final log = p.join(Directory.systemTemp.path, 'technia_update.log');
+    final appExe = Platform.resolvedExecutable;
+    final appName = p.basenameWithoutExtension(appExe);
+    final script = [
+      r'$ErrorActionPreference = "Continue"',
+      "\$log = ${q(log)}",
+      r'Add-Content $log ("[" + (Get-Date) + "] starting installer")',
+      'try { \$pr = Start-Process -FilePath ${q(installer.path)} '
+          '-ArgumentList ${args.map(q).join(',')} -Wait -PassThru; '
+      r'Add-Content $log ("installer exit code " + $pr.ExitCode) } '
+      r'catch { Add-Content $log ("INSTALLER ERROR: " + $_) }',
+      'Start-Sleep -Seconds 5',
+      'if (-not (Get-Process -Name ${q(appName)} -ErrorAction SilentlyContinue)) { '
+      r'Add-Content $log "app not running, starting it"; '
+      'try { Start-Process -FilePath ${q(appExe)} } '
+      r'catch { Add-Content $log ("START ERROR: " + $_) } }',
+    ].join('\n');
+    // -EncodedCommand = base64 of UTF-16LE text, so no quoting problems.
+    final bytes = <int>[];
+    for (final u in script.codeUnits) {
+      bytes..add(u & 0xFF)..add(u >> 8);
+    }
     try {
       await Process.start(
           'powershell',
           [
             '-NoProfile',
+            '-ExecutionPolicy',
+            'Bypass',
             '-WindowStyle',
             'Hidden',
-            '-Command',
-            'Start-Process -FilePath ${q(installer.path)} '
-                '-ArgumentList ${args.map(q).join(',')}',
+            '-EncodedCommand',
+            base64Encode(bytes),
           ],
           mode: ProcessStartMode.detached);
     } on ProcessException {
