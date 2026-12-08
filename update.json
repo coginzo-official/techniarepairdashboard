@@ -1,5 +1,19 @@
 {
-  "version": "1.0.2",
-  "url": "https://github.com/coginzo-official/techniarepairdashboard/releases/download/v1.0.2/TECHNIA-Setup.v2.exe",
-  "notes": "You can now change the username"
+  "version": "1.0.3",
+  "url": "https://github.com/coginzo-official/techniarepairdashboard/releases/download/v1.0.3/TECHNIA-Setup-1.0.3.exe",
+  "notes": "v1.0.3",
+  "sha256": "c27291b6f6c86cdc03de2b8db2815c224879a366047711a329c84068f5551f67",
+  "versions": [
+    {
+      "version": "1.0.2",
+      "url": "https://github.com/coginzo-official/techniarepairdashboard/releases/download/v1.0.2/TECHNIA-Setup.v2.exe",
+      "notes": "You can now change the username"
+    },
+    {
+      "version": "1.0.3",
+      "url": "https://github.com/coginzo-official/techniarepairdashboard/releases/download/v1.0.3/TECHNIA-Setup-1.0.3.exe",
+      "notes": "v1.0.3",
+      "sha256": "c27291b6f6c86cdc03de2b8db2815c224879a366047711a329c84068f5551f67"
+    }
+  ]
 }
