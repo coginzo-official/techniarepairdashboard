@@ -8,7 +8,7 @@ import 'package:path/path.dart' as p;
 
 /// The version of THIS build. Raise it every time you publish a new release
 /// (it must match the "version" you write in the update manifest).
-const String kAppVersion = '1.0.6';
+const String kAppVersion = '1.0.7';
 
 /// Where the app looks for new versions. Built in, so users never type it.
 const String kUpdateManifestUrl =
@@ -171,8 +171,18 @@ class UpdateService {
   }
 
   /// Starts the installer and closes the app so it can replace the files.
-  /// The installer (technia.iss) starts TECHNIA again when it finishes, so no
-  /// helper script or extra window is needed.
+  ///
+  /// A helper PowerShell SCRIPT FILE (the same proven way print_service and
+  /// whatsapp_service start theirs; a long -EncodedCommand is fragile and is
+  /// often blocked by antivirus) does the work after this app has exited:
+  ///   1. waits for this app to close,
+  ///   2. runs the installer silently and WAITS for it,
+  ///   3. finds the installed exe (old path first, then the registry and
+  ///      Program Files, because the installer may use another folder),
+  ///   4. starts it again and retries until it is really running.
+  /// Everything is logged to technia_update.log in the temp folder.
+  /// Start-Process goes through ShellExecute, so the installer's administrator
+  /// prompt (UAC) works; Process.start() alone would fail with error 740.
   static Future<void> install(File installer, UpdateInfo info) async {
     if (!Platform.isWindows) {
       throw 'Automatic install is only available on Windows.';
@@ -184,46 +194,86 @@ class UpdateService {
       if (!info.args.any((a) => a.toUpperCase() == '/SUPPRESSMSGBOXES'))
         '/SUPPRESSMSGBOXES',
     ];
-    // A small PowerShell script runs the installer, WAITS for it to finish and
-    // then makes sure TECHNIA is running again (it only starts the app when the
-    // installer's own "launch TECHNIA" step did not). Everything is logged to
-    // technia_update.log in the temp folder so a failed update can be diagnosed.
-    // Start-Process goes through ShellExecute, so the installer's administrator
-    // prompt (UAC) works; Process.start() alone would fail with error 740.
     String q(String v) => "'${v.replaceAll("'", "''")}'";
     final log = p.join(Directory.systemTemp.path, 'technia_update.log');
     final appExe = Platform.resolvedExecutable;
+    final exeFile = p.basename(appExe);
     final appName = p.basenameWithoutExtension(appExe);
-    final script = [
-      r'$ErrorActionPreference = "Continue"',
-      "\$log = ${q(log)}",
-      r'Add-Content $log ("[" + (Get-Date) + "] starting installer")',
-      'try { \$pr = Start-Process -FilePath ${q(installer.path)} '
-          '-ArgumentList ${args.map(q).join(',')} -Wait -PassThru; '
-      r'Add-Content $log ("installer exit code " + $pr.ExitCode) } '
-      r'catch { Add-Content $log ("INSTALLER ERROR: " + $_) }',
-      'Start-Sleep -Seconds 5',
-      'if (-not (Get-Process -Name ${q(appName)} -ErrorAction SilentlyContinue)) { '
-      r'Add-Content $log "app not running, starting it"; '
-      'try { Start-Process -FilePath ${q(appExe)} } '
-      r'catch { Add-Content $log ("START ERROR: " + $_) } }',
+    final scriptFile =
+    File(p.join(installer.parent.path, 'technia_update.ps1'));
+    final script = r'''
+$ErrorActionPreference = "Continue"
+function Log($m) { try { Add-Content -Path $log -Value ("[" + (Get-Date) + "] " + $m) } catch {} }
+Log "helper started, waiting for app pid $appPid to close"
+try { Wait-Process -Id $appPid -Timeout 20 -ErrorAction SilentlyContinue } catch {}
+Log "starting installer"
+try {
+  $pr = Start-Process -FilePath $installer -ArgumentList $installArgs -Wait -PassThru
+  Log ("installer exit code " + $pr.ExitCode)
+} catch { Log ("INSTALLER ERROR: " + $_) }
+Start-Sleep -Seconds 3
+
+function Find-Exe {
+  if (Test-Path -LiteralPath $oldExe) { return $oldExe }
+  $keys = @(
+    'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+    'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*')
+  foreach ($k in $keys) {
+    try {
+      foreach ($e in (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue)) {
+        if (($e.DisplayName -like "*$appName*" -or $e.DisplayName -like '*TECHNIA*') -and $e.InstallLocation) {
+          $c = Join-Path $e.InstallLocation $exeFile
+          if (Test-Path -LiteralPath $c) { return $c }
+        }
+      }
+    } catch {}
+  }
+  foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs'))) {
+    if (-not $root) { continue }
+    try {
+      $hit = Get-ChildItem -Path $root -Filter $exeFile -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($hit) { return $hit.FullName }
+    } catch {}
+  }
+  return $null
+}
+
+for ($i = 1; $i -le 5; $i++) {
+  if (Get-Process -Name $appName -ErrorAction SilentlyContinue) { Log "app is running"; break }
+  $exe = Find-Exe
+  if (-not $exe) { Log "could not find $exeFile"; Start-Sleep -Seconds 3; continue }
+  Log ("attempt $i, starting " + $exe)
+  try { Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) }
+  catch { Log ("START ERROR: " + $_) }
+  Start-Sleep -Seconds 5
+}
+Log "helper finished"
+''';
+    final header = [
+      '\$log = ${q(log)}',
+      '\$installer = ${q(installer.path)}',
+      '\$oldExe = ${q(appExe)}',
+      '\$exeFile = ${q(exeFile)}',
+      '\$appName = ${q(appName)}',
+      '\$appPid = $pid',
+      '\$installArgs = @(${args.map(q).join(',')})',
     ].join('\n');
-    // -EncodedCommand = base64 of UTF-16LE text, so no quoting problems.
-    final bytes = <int>[];
-    for (final u in script.codeUnits) {
-      bytes..add(u & 0xFF)..add(u >> 8);
-    }
+    // BOM so Windows PowerShell reads non-ASCII user names in paths correctly.
+    await scriptFile.writeAsBytes(
+        [0xEF, 0xBB, 0xBF, ...utf8.encode('$header\n$script')],
+        flush: true);
     try {
       await Process.start(
           'powershell',
           [
             '-NoProfile',
-            '-ExecutionPolicy',
-            'Bypass',
             '-WindowStyle',
             'Hidden',
-            '-EncodedCommand',
-            base64Encode(bytes),
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            scriptFile.path,
           ],
           mode: ProcessStartMode.detached);
     } on ProcessException {
